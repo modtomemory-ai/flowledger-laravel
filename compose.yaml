@@ -1,0 +1,45 @@
+x-app: &app
+  build: .
+  working_dir: /app
+  volumes: ['.:/app']
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  app:
+    <<: *app
+    ports: ['127.0.0.1:8000:8000']
+    command: php artisan serve --host=0.0.0.0
+  worker:
+    <<: *app
+    command: php artisan horizon
+  scheduler:
+    <<: *app
+    command: php artisan schedule:work
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: flowledger
+      POSTGRES_USER: flowledger
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes: ['flowledger-db:/var/lib/postgresql/data']
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U flowledger -d flowledger']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  mail:
+    image: axllent/mailpit:v1.27
+    ports: ['127.0.0.1:8025:8025']
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes: ['flowledger-redis:/data']
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  flowledger-db: {}
+  flowledger-redis: {}

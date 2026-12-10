@@ -1,0 +1,1 @@
+{"name":"flowledger-laravel","private":true,"scripts":{"build":"tailwindcss -i resources/css/ledger.css -o public/ledger.css --minify"},"devDependencies":{"@tailwindcss/cli":"4.1.18","tailwindcss":"4.1.18"}}
