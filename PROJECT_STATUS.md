@@ -18,9 +18,20 @@
 - Visual review found that default avatar images required an external service. All operator and organization avatars are now served locally. The browser smoke run checked that visible images loaded.
 - The success-rate metric excludes mock integration requests. Seeded webhook fixtures use a specifically identified fixture integration. External Stripe operations belong in a separate empty test organization.
 
-## External verification
+## Public GitHub release · 10 December 2026
 
-- The Docker CLI/daemon was unavailable here. Native installation was verified. The GitHub workflow includes a separate clean Compose boot check.
-- The hosted GitHub Actions run and private remote upload require repository creation/access. Check the actual GitHub run before citing remote CI.
-- No Stripe sandbox credentials were supplied. Real hosted Checkout, failed test payment, CLI delivery and sandbox refund verification remain pending.
-- This is an independent AI-assisted engineering showcase awaiting author review. The public portfolio release requires separate approval.
+Published for client review with the author's approval. GitHub commit `af4fdd6` contains all 97 reviewed project files. A fresh fetch independently matched the contents of every file against local release `1da6661`. GitHub's file uploader stored the Artisan entry point with mode 0644. All documented commands invoke it with `php artisan`.
+
+| Hosted verification | Observed result |
+|---|---|
+| Engineering checks | Both jobs succeeded. [View the recorded GitHub Actions run](https://github.com/modtomemory-ai/flowledger-laravel/actions/runs/48481912166). |
+| PHP quality job | 24 Pest tests passed with 91 assertions. Pint and Larastan passed. Composer audit reported no known advisories. |
+| Fresh Docker Compose | The clean build, dependency install, database migrations, demo seeding, application health check and Horizon status check passed. |
+| Provider-hosted Stripe | Pending. A genuine Checkout session, declined test payment, forwarded CLI event and sandbox refund require Stripe sandbox credentials. |
+
+GitHub's publication commits record the file uploads. The root `flowledger-laravel.bundle` retains the original seven implementation commits and their hashes. To inspect them after cloning the public repository:
+
+```bash
+git bundle verify flowledger-laravel.bundle
+git clone flowledger-laravel.bundle ../flowledger-development-history
+```
