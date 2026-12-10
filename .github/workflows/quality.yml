@@ -1,0 +1,60 @@
+name: Engineering checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: flowledger
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: flowledger_test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 3s --health-timeout 2s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 3s --health-timeout 2s --health-retries 20
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_DATABASE: flowledger_test
+      DB_USERNAME: flowledger
+      DB_PASSWORD: ci-only
+      REDIS_HOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, redis, intl, pcntl, bcmath, zip, mbstring
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: cp .env.example .env && composer validate --strict && composer install --no-interaction --prefer-dist
+      - run: php artisan key:generate && composer audit
+      - run: npm ci && npm run build && git diff --exit-code -- public/ledger.css
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/pest
+      - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Boot a fresh sandbox
+        run: |
+          cp .env.example .env
+          sed -i "s/^DB_PASSWORD=$/DB_PASSWORD=$(openssl rand -hex 20)/" .env
+          docker compose build app
+          docker compose run --rm app composer install --no-interaction --prefer-dist
+          docker compose run --rm app php artisan key:generate
+          docker compose run --rm app php artisan migrate --seed --force
+          docker compose up -d
+          curl --retry 12 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:8000/up
+          docker compose exec -T app php artisan horizon:status
